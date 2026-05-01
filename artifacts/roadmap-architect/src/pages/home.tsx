@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { Node as FlowNode, Edge as FlowEdge } from "reactflow";
 import {
   useGenerateRoadmap,
   useSaveRoadmap,
@@ -18,6 +19,7 @@ import { Map, Sparkles, Save, Moon, Sun, PanelLeftClose, PanelLeft } from "lucid
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/lib/theme";
 import { LayoutId } from "@/data/layouts";
+import { applyLayout } from "@/lib/layout";
 
 export default function Home() {
   const [topic, setTopic] = useState("");
@@ -42,7 +44,11 @@ export default function Home() {
       { data: { topic: t, layout: l } },
       {
         onSuccess: (roadmap) => {
-          setCurrentRoadmap(roadmap);
+          const laidOut = {
+            ...roadmap,
+            nodes: applyLayout(roadmap.nodes as FlowNode[], roadmap.edges as FlowEdge[], l),
+          };
+          setCurrentRoadmap(laidOut as typeof roadmap);
           toast({
             title: "Roadmap generated",
             description: `Successfully architected learning path for "${t}"`,
