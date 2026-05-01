@@ -5,18 +5,28 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ApiError,
+  GenerateRoadmapRequest,
+  HealthStatus,
+  Roadmap,
+  RoadmapSummary,
+  SaveRoadmapRequest,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +109,422 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Uses AI to generate an interactive learning roadmap for a given topic
+ * @summary Generate a learning roadmap
+ */
+export const getGenerateRoadmapUrl = () => {
+  return `/api/roadmaps/generate`;
+};
+
+export const generateRoadmap = async (
+  generateRoadmapRequest: GenerateRoadmapRequest,
+  options?: RequestInit,
+): Promise<Roadmap> => {
+  return customFetch<Roadmap>(getGenerateRoadmapUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateRoadmapRequest),
+  });
+};
+
+export const getGenerateRoadmapMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateRoadmap>>,
+    TError,
+    { data: BodyType<GenerateRoadmapRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateRoadmap>>,
+  TError,
+  { data: BodyType<GenerateRoadmapRequest> },
+  TContext
+> => {
+  const mutationKey = ["generateRoadmap"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateRoadmap>>,
+    { data: BodyType<GenerateRoadmapRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateRoadmap(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateRoadmapMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateRoadmap>>
+>;
+export type GenerateRoadmapMutationBody = BodyType<GenerateRoadmapRequest>;
+export type GenerateRoadmapMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Generate a learning roadmap
+ */
+export const useGenerateRoadmap = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateRoadmap>>,
+    TError,
+    { data: BodyType<GenerateRoadmapRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateRoadmap>>,
+  TError,
+  { data: BodyType<GenerateRoadmapRequest> },
+  TContext
+> => {
+  return useMutation(getGenerateRoadmapMutationOptions(options));
+};
+
+/**
+ * @summary List all saved roadmaps
+ */
+export const getListRoadmapsUrl = () => {
+  return `/api/roadmaps`;
+};
+
+export const listRoadmaps = async (
+  options?: RequestInit,
+): Promise<RoadmapSummary[]> => {
+  return customFetch<RoadmapSummary[]>(getListRoadmapsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRoadmapsQueryKey = () => {
+  return [`/api/roadmaps`] as const;
+};
+
+export const getListRoadmapsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRoadmaps>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRoadmaps>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRoadmapsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRoadmaps>>> = ({
+    signal,
+  }) => listRoadmaps({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRoadmaps>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRoadmapsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRoadmaps>>
+>;
+export type ListRoadmapsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all saved roadmaps
+ */
+
+export function useListRoadmaps<
+  TData = Awaited<ReturnType<typeof listRoadmaps>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRoadmaps>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRoadmapsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a roadmap
+ */
+export const getSaveRoadmapUrl = () => {
+  return `/api/roadmaps`;
+};
+
+export const saveRoadmap = async (
+  saveRoadmapRequest: SaveRoadmapRequest,
+  options?: RequestInit,
+): Promise<RoadmapSummary> => {
+  return customFetch<RoadmapSummary>(getSaveRoadmapUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(saveRoadmapRequest),
+  });
+};
+
+export const getSaveRoadmapMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveRoadmap>>,
+    TError,
+    { data: BodyType<SaveRoadmapRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveRoadmap>>,
+  TError,
+  { data: BodyType<SaveRoadmapRequest> },
+  TContext
+> => {
+  const mutationKey = ["saveRoadmap"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveRoadmap>>,
+    { data: BodyType<SaveRoadmapRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return saveRoadmap(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveRoadmapMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveRoadmap>>
+>;
+export type SaveRoadmapMutationBody = BodyType<SaveRoadmapRequest>;
+export type SaveRoadmapMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save a roadmap
+ */
+export const useSaveRoadmap = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveRoadmap>>,
+    TError,
+    { data: BodyType<SaveRoadmapRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveRoadmap>>,
+  TError,
+  { data: BodyType<SaveRoadmapRequest> },
+  TContext
+> => {
+  return useMutation(getSaveRoadmapMutationOptions(options));
+};
+
+/**
+ * @summary Get a saved roadmap by ID
+ */
+export const getGetRoadmapUrl = (id: number) => {
+  return `/api/roadmaps/${id}`;
+};
+
+export const getRoadmap = async (
+  id: number,
+  options?: RequestInit,
+): Promise<RoadmapSummary> => {
+  return customFetch<RoadmapSummary>(getGetRoadmapUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRoadmapQueryKey = (id: number) => {
+  return [`/api/roadmaps/${id}`] as const;
+};
+
+export const getGetRoadmapQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRoadmap>>,
+  TError = ErrorType<ApiError>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRoadmap>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRoadmapQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRoadmap>>> = ({
+    signal,
+  }) => getRoadmap(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRoadmap>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRoadmapQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRoadmap>>
+>;
+export type GetRoadmapQueryError = ErrorType<ApiError>;
+
+/**
+ * @summary Get a saved roadmap by ID
+ */
+
+export function useGetRoadmap<
+  TData = Awaited<ReturnType<typeof getRoadmap>>,
+  TError = ErrorType<ApiError>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRoadmap>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRoadmapQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Delete a saved roadmap
+ */
+export const getDeleteRoadmapUrl = (id: number) => {
+  return `/api/roadmaps/${id}`;
+};
+
+export const deleteRoadmap = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteRoadmapUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteRoadmapMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRoadmap>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteRoadmap>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteRoadmap"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteRoadmap>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteRoadmap(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteRoadmapMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteRoadmap>>
+>;
+
+export type DeleteRoadmapMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Delete a saved roadmap
+ */
+export const useDeleteRoadmap = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRoadmap>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteRoadmap>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteRoadmapMutationOptions(options));
+};

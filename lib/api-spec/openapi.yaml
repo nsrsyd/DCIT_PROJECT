@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: roadmaps
+    description: Roadmap generation and management
 paths:
   /healthz:
     get:
@@ -24,6 +26,111 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /roadmaps/generate:
+    post:
+      operationId: generateRoadmap
+      tags: [roadmaps]
+      summary: Generate a learning roadmap
+      description: Uses AI to generate an interactive learning roadmap for a given topic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateRoadmapRequest"
+      responses:
+        "200":
+          description: Generated roadmap with nodes and edges
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Roadmap"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /roadmaps:
+    get:
+      operationId: listRoadmaps
+      tags: [roadmaps]
+      summary: List all saved roadmaps
+      responses:
+        "200":
+          description: List of saved roadmaps
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoadmapSummary"
+    post:
+      operationId: saveRoadmap
+      tags: [roadmaps]
+      summary: Save a roadmap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveRoadmapRequest"
+      responses:
+        "201":
+          description: Saved roadmap
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoadmapSummary"
+  /roadmaps/{id}:
+    get:
+      operationId: getRoadmap
+      tags: [roadmaps]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a saved roadmap by ID
+      responses:
+        "200":
+          description: Full roadmap data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoadmapSummary"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteRoadmap
+      tags: [roadmaps]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Delete a saved roadmap
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +140,117 @@ components:
           type: string
       required:
         - status
-
+    GenerateRoadmapRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: The learning topic to generate a roadmap for
+      required:
+        - topic
+    RoadmapNode:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        data:
+          type: object
+          properties:
+            label:
+              type: string
+            summary:
+              type: string
+            resources:
+              type: array
+              items:
+                type: string
+            detailedContent:
+              type: string
+          required:
+            - label
+            - summary
+            - resources
+            - detailedContent
+        position:
+          type: object
+          properties:
+            x:
+              type: number
+            y:
+              type: number
+          required:
+            - x
+            - y
+      required:
+        - id
+        - type
+        - data
+        - position
+    RoadmapEdge:
+      type: object
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        target:
+          type: string
+        animated:
+          type: boolean
+      required:
+        - id
+        - source
+        - target
+        - animated
+    Roadmap:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoadmapNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoadmapEdge"
+      required:
+        - nodes
+        - edges
+    SaveRoadmapRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+        roadmap:
+          $ref: "#/components/schemas/Roadmap"
+      required:
+        - topic
+        - roadmap
+    RoadmapSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        topic:
+          type: string
+        nodeCount:
+          type: integer
+        createdAt:
+          type: string
+        roadmap:
+          $ref: "#/components/schemas/Roadmap"
+      required:
+        - id
+        - topic
+        - nodeCount
+        - createdAt
+        - roadmap
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

@@ -14,3 +14,155 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Uses AI to generate an interactive learning roadmap for a given topic
+ * @summary Generate a learning roadmap
+ */
+export const GenerateRoadmapBody = zod.object({
+  topic: zod.string().describe("The learning topic to generate a roadmap for"),
+});
+
+export const GenerateRoadmapResponse = zod.object({
+  nodes: zod.array(
+    zod.object({
+      id: zod.string(),
+      type: zod.string(),
+      data: zod.object({
+        label: zod.string(),
+        summary: zod.string(),
+        resources: zod.array(zod.string()),
+        detailedContent: zod.string(),
+      }),
+      position: zod.object({
+        x: zod.number(),
+        y: zod.number(),
+      }),
+    }),
+  ),
+  edges: zod.array(
+    zod.object({
+      id: zod.string(),
+      source: zod.string(),
+      target: zod.string(),
+      animated: zod.boolean(),
+    }),
+  ),
+});
+
+/**
+ * @summary List all saved roadmaps
+ */
+export const ListRoadmapsResponseItem = zod.object({
+  id: zod.number(),
+  topic: zod.string(),
+  nodeCount: zod.number(),
+  createdAt: zod.string(),
+  roadmap: zod.object({
+    nodes: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.string(),
+        data: zod.object({
+          label: zod.string(),
+          summary: zod.string(),
+          resources: zod.array(zod.string()),
+          detailedContent: zod.string(),
+        }),
+        position: zod.object({
+          x: zod.number(),
+          y: zod.number(),
+        }),
+      }),
+    ),
+    edges: zod.array(
+      zod.object({
+        id: zod.string(),
+        source: zod.string(),
+        target: zod.string(),
+        animated: zod.boolean(),
+      }),
+    ),
+  }),
+});
+export const ListRoadmapsResponse = zod.array(ListRoadmapsResponseItem);
+
+/**
+ * @summary Save a roadmap
+ */
+export const SaveRoadmapBody = zod.object({
+  topic: zod.string(),
+  roadmap: zod.object({
+    nodes: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.string(),
+        data: zod.object({
+          label: zod.string(),
+          summary: zod.string(),
+          resources: zod.array(zod.string()),
+          detailedContent: zod.string(),
+        }),
+        position: zod.object({
+          x: zod.number(),
+          y: zod.number(),
+        }),
+      }),
+    ),
+    edges: zod.array(
+      zod.object({
+        id: zod.string(),
+        source: zod.string(),
+        target: zod.string(),
+        animated: zod.boolean(),
+      }),
+    ),
+  }),
+});
+
+/**
+ * @summary Get a saved roadmap by ID
+ */
+export const GetRoadmapParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetRoadmapResponse = zod.object({
+  id: zod.number(),
+  topic: zod.string(),
+  nodeCount: zod.number(),
+  createdAt: zod.string(),
+  roadmap: zod.object({
+    nodes: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.string(),
+        data: zod.object({
+          label: zod.string(),
+          summary: zod.string(),
+          resources: zod.array(zod.string()),
+          detailedContent: zod.string(),
+        }),
+        position: zod.object({
+          x: zod.number(),
+          y: zod.number(),
+        }),
+      }),
+    ),
+    edges: zod.array(
+      zod.object({
+        id: zod.string(),
+        source: zod.string(),
+        target: zod.string(),
+        animated: zod.boolean(),
+      }),
+    ),
+  }),
+});
+
+/**
+ * @summary Delete a saved roadmap
+ */
+export const DeleteRoadmapParams = zod.object({
+  id: zod.coerce.number(),
+});

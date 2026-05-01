@@ -6,4 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./apiError";
+export * from "./generateRoadmapRequest";
 export * from "./healthStatus";
+export * from "./roadmap";
+export * from "./roadmapEdge";
+export * from "./roadmapNode";
+export * from "./roadmapNodeData";
+export * from "./roadmapNodePosition";
+export * from "./roadmapSummary";
+export * from "./saveRoadmapRequest";

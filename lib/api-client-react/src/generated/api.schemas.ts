@@ -8,3 +8,56 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface GenerateRoadmapRequest {
+  /** The learning topic to generate a roadmap for */
+  topic: string;
+}
+
+export type RoadmapNodeData = {
+  label: string;
+  summary: string;
+  resources: string[];
+  detailedContent: string;
+};
+
+export type RoadmapNodePosition = {
+  x: number;
+  y: number;
+};
+
+export interface RoadmapNode {
+  id: string;
+  type: string;
+  data: RoadmapNodeData;
+  position: RoadmapNodePosition;
+}
+
+export interface RoadmapEdge {
+  id: string;
+  source: string;
+  target: string;
+  animated: boolean;
+}
+
+export interface Roadmap {
+  nodes: RoadmapNode[];
+  edges: RoadmapEdge[];
+}
+
+export interface SaveRoadmapRequest {
+  topic: string;
+  roadmap: Roadmap;
+}
+
+export interface RoadmapSummary {
+  id: number;
+  topic: string;
+  nodeCount: number;
+  createdAt: string;
+  roadmap: Roadmap;
+}
+
+export interface ApiError {
+  error: string;
+}
