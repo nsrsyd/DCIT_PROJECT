@@ -8,6 +8,7 @@
 
 export * from "./apiError";
 export * from "./generateRoadmapRequest";
+export * from "./generateRoadmapRequestLayout";
 export * from "./healthStatus";
 export * from "./roadmap";
 export * from "./roadmapEdge";

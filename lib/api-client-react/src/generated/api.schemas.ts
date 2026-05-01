@@ -9,9 +9,25 @@ export interface HealthStatus {
   status: string;
 }
 
+/**
+ * Visual layout template for the roadmap graph
+ */
+export type GenerateRoadmapRequestLayout =
+  (typeof GenerateRoadmapRequestLayout)[keyof typeof GenerateRoadmapRequestLayout];
+
+export const GenerateRoadmapRequestLayout = {
+  linear: "linear",
+  tree: "tree",
+  parallel: "parallel",
+  phased: "phased",
+  hub: "hub",
+} as const;
+
 export interface GenerateRoadmapRequest {
   /** The learning topic to generate a roadmap for */
   topic: string;
+  /** Visual layout template for the roadmap graph */
+  layout?: GenerateRoadmapRequestLayout;
 }
 
 export type RoadmapNodeData = {

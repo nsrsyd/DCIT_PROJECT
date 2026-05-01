@@ -21,6 +21,10 @@ export const HealthCheckResponse = zod.object({
  */
 export const GenerateRoadmapBody = zod.object({
   topic: zod.string().describe("The learning topic to generate a roadmap for"),
+  layout: zod
+    .enum(["linear", "tree", "parallel", "phased", "hub"])
+    .optional()
+    .describe("Visual layout template for the roadmap graph"),
 });
 
 export const GenerateRoadmapResponse = zod.object({

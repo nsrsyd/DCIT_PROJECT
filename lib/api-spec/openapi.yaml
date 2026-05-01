@@ -146,6 +146,10 @@ components:
         topic:
           type: string
           description: The learning topic to generate a roadmap for
+        layout:
+          type: string
+          enum: [linear, tree, parallel, phased, hub]
+          description: Visual layout template for the roadmap graph
       required:
         - topic
     RoadmapNode:

@@ -5,8 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { GenerateRoadmapRequestLayout } from "./generateRoadmapRequestLayout";
 
 export interface GenerateRoadmapRequest {
   /** The learning topic to generate a roadmap for */
   topic: string;
+  /** Visual layout template for the roadmap graph */
+  layout?: GenerateRoadmapRequestLayout;
 }
