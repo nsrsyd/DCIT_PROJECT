@@ -1,8 +1,8 @@
-import { useState, useCallback } from "react";
-import { 
-  useGenerateRoadmap, 
-  useSaveRoadmap, 
-  RoadmapNode, 
+import { useState } from "react";
+import {
+  useGenerateRoadmap,
+  useSaveRoadmap,
+  RoadmapNode,
   Roadmap,
   getListRoadmapsQueryKey
 } from "@workspace/api-client-react";
@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { HistoryPanel } from "@/components/roadmap/history-panel";
 import { RoadmapCanvas } from "@/components/roadmap/roadmap-canvas";
 import { NodeSidebar } from "@/components/roadmap/node-sidebar";
+import { TemplatesGrid } from "@/components/roadmap/templates-grid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Map, Sparkles, Save, Moon, Sun, PanelLeftClose, PanelLeft } from "lucide-react";
@@ -29,32 +30,40 @@ export default function Home() {
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
 
-  const handleGenerate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!topic.trim()) return;
-
+  const triggerGenerate = (t: string) => {
+    if (!t.trim() || generateRoadmap.isPending) return;
     setSelectedNode(null);
-    setCurrentTopic(topic);
-    
+    setCurrentTopic(t);
+
     generateRoadmap.mutate(
-      { data: { topic } },
+      { data: { topic: t } },
       {
         onSuccess: (roadmap) => {
           setCurrentRoadmap(roadmap);
           toast({
             title: "Roadmap generated",
-            description: `Successfully architected learning path for ${topic}`,
+            description: `Successfully architected learning path for "${t}"`,
           });
         },
-        onError: (err) => {
+        onError: () => {
           toast({
             title: "Generation failed",
-            description: err.error || "Failed to generate roadmap",
+            description: "Could not generate roadmap. Please try again.",
             variant: "destructive",
           });
-        }
+        },
       }
     );
+  };
+
+  const handleGenerate = (e: React.FormEvent) => {
+    e.preventDefault();
+    triggerGenerate(topic);
+  };
+
+  const handleTemplateSelect = (templateTopic: string) => {
+    setTopic(templateTopic);
+    triggerGenerate(templateTopic);
   };
 
   const handleSave = () => {
@@ -70,77 +79,116 @@ export default function Home() {
             description: "Your roadmap has been saved to history.",
           });
         },
-        onError: (err) => {
+        onError: () => {
           toast({
             title: "Save failed",
-            description: "Could not save the roadmap",
+            description: "Could not save the roadmap.",
             variant: "destructive",
           });
-        }
+        },
       }
     );
   };
 
+  const showCanvas = currentRoadmap !== null || generateRoadmap.isPending;
+
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden font-sans">
       {/* Left Sidebar - History */}
-      <div className={`transition-all duration-300 ease-in-out ${historyOpen ? "w-80" : "w-0"} flex-shrink-0 overflow-hidden border-r border-border bg-card`}>
+      <div
+        className={`transition-all duration-300 ease-in-out ${historyOpen ? "w-80" : "w-0"} flex-shrink-0 overflow-hidden border-r border-border bg-card`}
+      >
         <HistoryPanel />
       </div>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col relative min-w-0">
         {/* Header */}
-        <header className="h-16 border-b border-border bg-card/80 backdrop-blur-sm px-4 flex items-center justify-between z-10">
-          <div className="flex items-center gap-4 flex-1">
-            <Button variant="ghost" size="icon" onClick={() => setHistoryOpen(!historyOpen)} className="text-muted-foreground hover:text-foreground">
+        <header className="h-16 border-b border-border bg-card/80 backdrop-blur-sm px-4 flex items-center justify-between z-10 flex-shrink-0">
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setHistoryOpen(!historyOpen)}
+              className="text-muted-foreground hover:text-foreground flex-shrink-0"
+              data-testid="button-toggle-history"
+            >
               {historyOpen ? <PanelLeftClose className="w-5 h-5" /> : <PanelLeft className="w-5 h-5" />}
             </Button>
-            
-            <div className="flex items-center gap-2 font-bold text-lg tracking-tight">
+
+            <div className="flex items-center gap-2 font-bold text-lg tracking-tight flex-shrink-0">
               <Map className="w-6 h-6 text-primary" />
               <span>Architect</span>
             </div>
 
-            <Separator className="h-6 mx-2" orientation="vertical" />
+            <Separator className="h-6 mx-2 flex-shrink-0" orientation="vertical" />
 
-            <form onSubmit={handleGenerate} className="flex flex-1 max-w-xl items-center gap-2">
+            <form onSubmit={handleGenerate} className="flex flex-1 min-w-0 items-center gap-2">
               <Input
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="e.g. Machine Learning, Rust for Web Dev..."
-                className="flex-1 bg-background/50 border-border focus-visible:ring-primary"
+                className="flex-1 min-w-0 bg-background/50 border-border focus-visible:ring-primary"
                 disabled={generateRoadmap.isPending}
+                data-testid="input-topic"
               />
-              <Button type="submit" disabled={generateRoadmap.isPending || !topic.trim()} className="gap-2 shadow-sm font-medium">
+              <Button
+                type="submit"
+                disabled={generateRoadmap.isPending || !topic.trim()}
+                className="gap-2 shadow-sm font-medium flex-shrink-0"
+                data-testid="button-generate"
+              >
                 <Sparkles className="w-4 h-4" />
                 Generate
               </Button>
             </form>
           </div>
 
-          <div className="flex items-center gap-2 ml-4">
+          <div className="flex items-center gap-2 ml-4 flex-shrink-0">
             {currentRoadmap && (
-              <Button variant="outline" onClick={handleSave} disabled={saveRoadmap.isPending} className="gap-2 border-primary/20 hover:border-primary/50 hover:bg-primary/10">
+              <Button
+                variant="outline"
+                onClick={handleSave}
+                disabled={saveRoadmap.isPending}
+                className="gap-2 border-primary/20 hover:border-primary/50 hover:bg-primary/10"
+                data-testid="button-save"
+              >
                 <Save className="w-4 h-4" />
                 Save Map
               </Button>
             )}
-            
-            <Button variant="ghost" size="icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="rounded-full">
-              {theme === "dark" ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-slate-700" />}
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="rounded-full"
+              data-testid="button-theme-toggle"
+            >
+              {theme === "dark" ? (
+                <Sun className="w-5 h-5 text-yellow-500" />
+              ) : (
+                <Moon className="w-5 h-5 text-slate-700" />
+              )}
             </Button>
           </div>
         </header>
 
-        {/* Canvas Area */}
-        <main className="flex-1 relative bg-background">
-          <RoadmapCanvas
-            nodes={currentRoadmap?.nodes || []}
-            edges={currentRoadmap?.edges || []}
-            onNodeClick={setSelectedNode}
-            isLoading={generateRoadmap.isPending}
-          />
+        {/* Canvas / Templates Area */}
+        <main className="flex-1 relative bg-background overflow-hidden">
+          {showCanvas ? (
+            <RoadmapCanvas
+              nodes={currentRoadmap?.nodes || []}
+              edges={currentRoadmap?.edges || []}
+              onNodeClick={setSelectedNode}
+              isLoading={generateRoadmap.isPending}
+            />
+          ) : (
+            <TemplatesGrid
+              onSelect={handleTemplateSelect}
+              isGenerating={generateRoadmap.isPending}
+            />
+          )}
         </main>
       </div>
 
@@ -152,8 +200,16 @@ export default function Home() {
   );
 }
 
-function Separator({ className, orientation = "horizontal" }: { className?: string, orientation?: "horizontal" | "vertical" }) {
+function Separator({
+  className,
+  orientation = "horizontal",
+}: {
+  className?: string;
+  orientation?: "horizontal" | "vertical";
+}) {
   return (
-    <div className={`bg-border ${orientation === "horizontal" ? "h-[1px] w-full" : "h-full w-[1px]"} ${className}`} />
+    <div
+      className={`bg-border ${orientation === "horizontal" ? "h-[1px] w-full" : "h-full w-[1px]"} ${className}`}
+    />
   );
 }
