@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, roadmapsTable } from "@workspace/db";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import {
   GenerateRoadmapBody,
   SaveRoadmapBody,
@@ -8,6 +8,8 @@ import {
   DeleteRoadmapParams,
 } from "@workspace/api-zod";
 import { eq } from "drizzle-orm";
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 const router: IRouter = Router();
 
@@ -91,16 +93,16 @@ router.post("/roadmaps/generate", async (req, res) => {
   const { topic, layout } = parsed.data;
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: "gpt-5.4",
-      max_completion_tokens: 8192,
-      messages: [
-        { role: "system", content: getSystemPrompt(layout) },
-        { role: "user", content: `Generate a complete learning roadmap for: ${topic}` },
-      ],
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.5-flash",
+      systemInstruction: getSystemPrompt(layout),
+      generationConfig: {
+        responseMimeType: "application/json",
+      }
     });
 
-    const content = completion.choices[0]?.message?.content;
+    const result = await model.generateContent(`Generate a complete learning roadmap for: ${topic}`);
+    const content = result.response.text();
     if (!content) {
       res.status(500).json({ error: "No response from AI" });
       return;
@@ -136,7 +138,7 @@ router.get("/roadmaps", async (req, res) => {
       id: r.id,
       topic: r.topic,
       nodeCount: r.nodeCount,
-      createdAt: r.createdAt.toISOString(),
+      createdAt: new Date(r.createdAt).toISOString(),
       roadmap: r.roadmap,
     }));
 
@@ -170,7 +172,7 @@ router.post("/roadmaps", async (req, res) => {
       id: inserted.id,
       topic: inserted.topic,
       nodeCount: inserted.nodeCount,
-      createdAt: inserted.createdAt.toISOString(),
+      createdAt: new Date(inserted.createdAt).toISOString(),
       roadmap: inserted.roadmap,
     });
   } catch (err) {
@@ -201,7 +203,7 @@ router.get("/roadmaps/:id", async (req, res) => {
       id: roadmap.id,
       topic: roadmap.topic,
       nodeCount: roadmap.nodeCount,
-      createdAt: roadmap.createdAt.toISOString(),
+      createdAt: new Date(roadmap.createdAt).toISOString(),
       roadmap: roadmap.roadmap,
     });
   } catch (err) {

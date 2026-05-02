@@ -1,13 +1,14 @@
-import { pgTable, text, serial, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const roadmapsTable = pgTable("roadmaps", {
-  id: serial("id").primaryKey(),
+export const roadmapsTable = sqliteTable("roadmaps", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   topic: text("topic").notNull(),
   nodeCount: integer("node_count").notNull().default(0),
-  roadmap: jsonb("roadmap").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  roadmap: text("roadmap", { mode: "json" }).$type<{ nodes: any[], edges: any[] }>().notNull(),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const insertRoadmapSchema = createInsertSchema(roadmapsTable).omit({ id: true, createdAt: true });
